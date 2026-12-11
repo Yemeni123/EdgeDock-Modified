@@ -8,7 +8,7 @@ t=ET.parse(m)
 app=t.getroot().find("application")
 old=next(s for s in app.findall("service") if s.get(a+"name","").endswith("OverlayService"))
 old.set(a+"stopWithTask","false")
-s=ET.SubElement(app,"service",{a+"name":"com.edgedock.app.DockAccessibilityService",a+"permission":"android.permission.BIND_ACCESSIBILITY_SERVICE",a+"exported":"true",a+"label":"EdgeDock – שמירת הבאנר"})
+s=ET.SubElement(app,"service",{a+"name":"com.edgedock.app.DockAccessibilityService",a+"permission":"android.permission.BIND_ACCESSIBILITY_SERVICE",a+"exported":"true",a+"process":":dock_guard",a+"label":"EdgeDock – שמירת הבאנר"})
 f=ET.SubElement(s,"intent-filter")
 ET.SubElement(f,"action",{a+"name":"android.accessibilityservice.AccessibilityService"})
 ET.SubElement(s,"meta-data",{a+"name":"android.accessibilityservice",a+"resource":"@xml/dock_accessibility"})
@@ -72,6 +72,14 @@ d=next(p.glob("smali*/com/edgedock/app/OverlayService.smali")).parent
     if-nez v1, :schedule
     goto :loop
     :start
+    new-instance v0,Lcom/edgedock/app/PrefsStore;
+    invoke-direct {v0,p0}, Lcom/edgedock/app/PrefsStore;-><init>(Landroid/content/Context;)V
+    invoke-virtual {v0}, Lcom/edgedock/app/PrefsStore;->getServiceWanted()Z
+    move-result v1
+    if-eqz v1,:schedule
+    invoke-virtual {v0}, Lcom/edgedock/app/PrefsStore;->getPaused()Z
+    move-result v1
+    if-nez v1,:schedule
     new-instance v0,Landroid/content/Intent;
     const-class v1,Lcom/edgedock/app/OverlayService;
     invoke-direct {v0,p0,v1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
@@ -87,10 +95,13 @@ d=next(p.glob("smali*/com/edgedock/app/OverlayService.smali")).parent
     goto :schedule
     :failed
     move-exception v0
+    const-string v1,"EdgeDockGuard"
+    const-string v2,"Unable to restore overlay"
+    invoke-static {v1,v2,v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     :schedule
     iget-object v0,p0,Lcom/edgedock/app/DockAccessibilityService;->handler:Landroid/os/Handler;
     if-eqz v0,:done
-    const-wide/16 v1,0x2710
+    const-wide/16 v1,0x7d0
     invoke-virtual {v0,p0,v1,v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
     :done
     return-void
