@@ -20,10 +20,15 @@ jobs:
           python3 patch.py
           java -jar apktool.jar b decoded -o unsigned.apk
       - name: Align and sign
+        env:
+          EDGEDOCK_SIGNING_KEY: ${{ secrets.EDGEDOCK_SIGNING_KEY }}
         run: |
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$BT/zipalign" -f 4 unsigned.apk aligned.apk
-          keytool -genkeypair -keystore build.jks -storepass android -keypass android -alias edgedock -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EdgeDock Modified"
+          if [ -z "$EDGEDOCK_SIGNING_KEY" ]; then echo "::error::Configure repository secret EDGEDOCK_SIGNING_KEY before building"; exit 1; fi
+          umask 077
+          printf '%s' "$EDGEDOCK_SIGNING_KEY" | base64 --decode > build.jks
+          trap 'rm -f build.jks' EXIT
           "$BT/apksigner" sign --ks build.jks --ks-pass pass:android --key-pass pass:android --out EdgeDock-Modified.apk aligned.apk
           "$BT/apksigner" verify --verbose EdgeDock-Modified.apk
       - uses: actions/upload-artifact@v4
