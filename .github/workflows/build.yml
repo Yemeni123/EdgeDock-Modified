@@ -19,6 +19,22 @@ jobs:
           java -jar apktool.jar d -f EdgeDock_v0.3.1.apk -o decoded
           python3 patch.py
           java -jar apktool.jar b decoded -o unsigned.apk
+      - name: Compile tap forwarding helper
+        run: |
+          PLATFORM=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          mkdir -p helper-classes helper-dex
+          javac --release 8 -classpath "$PLATFORM" -d helper-classes TapThrough.java
+          jar cf helper.jar -C helper-classes .
+          "$BT/d8" --lib "$PLATFORM" --min-api 24 --output helper-dex helper.jar
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("unsigned.apk","a") as z:
+              i=2
+              while f"classes{i}.dex" in z.namelist():
+                  i+=1
+              z.write("helper-dex/classes.dex",f"classes{i}.dex",compress_type=zipfile.ZIP_STORED)
+          PY
       - name: Align and sign
         env:
           EDGEDOCK_SIGNING_KEY: ${{ secrets.EDGEDOCK_SIGNING_KEY }}
