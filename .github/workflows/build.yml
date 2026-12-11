@@ -43,7 +43,7 @@ jobs:
           "$BT/zipalign" -f 4 unsigned.apk aligned.apk
           if [ -z "$EDGEDOCK_SIGNING_KEY" ]; then echo "::error::Configure repository secret EDGEDOCK_SIGNING_KEY before building"; exit 1; fi
           umask 077
-          printf '%s' "$EDGEDOCK_SIGNING_KEY" | base64 --decode > build.jks
+          python3 -c 'import os,base64,pathlib; s="".join(os.environ["EDGEDOCK_SIGNING_KEY"].split()); pathlib.Path("build.jks").write_bytes(base64.b64decode(s,validate=True))'
           trap 'rm -f build.jks' EXIT
           "$BT/apksigner" sign --ks build.jks --ks-pass pass:android --key-pass pass:android --out EdgeDock-Modified.apk aligned.apk
           "$BT/apksigner" verify --verbose EdgeDock-Modified.apk
