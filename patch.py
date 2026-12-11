@@ -194,6 +194,7 @@ main.write_text(src)
     invoke-virtual {v6,v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
     const-string v1,"הפעלת שירות נגישות"
     invoke-virtual {v6,v1}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+    invoke-static {v6}, Lcom/edgedock/app/TapThrough;->styleAccessibilityButton(Landroid/widget/Button;)V
     new-instance v1,Lcom/edgedock/app/AccessibilityShortcut;
     invoke-direct {v1}, Lcom/edgedock/app/AccessibilityShortcut;-><init>()V
     invoke-virtual {v6,v1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
@@ -202,6 +203,10 @@ main.write_text(src)
     const/16 v5,0x50
     invoke-direct {v1,v2,v3,v5}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
     iput v4,v1,Landroid/widget/FrameLayout$LayoutParams;->bottomMargin:I
+    mul-int/lit8 v2,v4,0x2
+    div-int/lit8 v2,v2,0x3
+    iput v2,v1,Landroid/widget/FrameLayout$LayoutParams;->leftMargin:I
+    iput v2,v1,Landroid/widget/FrameLayout$LayoutParams;->rightMargin:I
     invoke-virtual {v0,v6,v1}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
     :done
     return-void
