@@ -1,0 +1,42 @@
+name: Publish externally signed TapThrough APK
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-tapthrough.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EdgeDock-Unsigned
+          run-id: 48726262679
+          github-token: ${{ github.token }}
+      - name: Restore public APK signature and verify
+        run: |
+          python3 - <<'PY'
+          import pathlib,base64,struct,hashlib
+          u=pathlib.Path('EdgeDock-Unsigned.apk').read_bytes()
+          b=base64.b64decode('hwUAAAAAAABnBQAAAAAAABqHCXFfBQAAWwUAAB0DAAAsAAAAKAAAAAMBAAAgAAAAG+xDXz2jgz84EiDwznQ3NLITkZz8yFhj8f0QXQtUCD/lAgAA4QIAADCCAt0wggHFoAMCAQICCECX1D4WrD+kMA0GCSqGSIb3DQEBDAUAMBwxGjAYBgNVBAMTEUVkZ2VEb2NrIE1vZGlmaWVkMCAXDTI2MTIxMTA1NTIzMFoYDzIwNTQwNDI4MDU1MjMwWjAcMRowGAYDVQQDExFFZGdlRG9jayBNb2RpZmllZDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALKLiIZSDjcW1Q2BE1N2oCs0BFASopOs7vF1hNCG85TPJEpEObNnF+Pf/FnJOLEfALKgmJNYEPu/k3wWM7mUqkTbuDANCxkOYlZVYsn4EiokuxD7DVOAVr7du2qQBjj03VHMIAeDL+DXRVihwRswkNpljdcjA1wBov093hhvMI+j3Wqm6+111r+t0olZ6/ZqeMaFBWEHZwDrWEWSKLhzZiZ357IDpelVA2vjcdG5th2AA8aXCN8Jz/nBwluAR6ofI1tu8mxKbSKf0MPj8AegZVfV1+DQLgpD2xEr2y6xN3gkjCo1Hta5YLSB+TrB6/u9YC6wCaCZ8ZX1TZzSM9b3540CAwEAAaMhMB8wHQYDVR0OBBYEFFLIvEltBt2JvJxNmBzN4aYeyeNFMA0GCSqGSIb3DQEBDAUAA4IBAQBmqzj15Y2YfZUmQSONlozg8RRuttYgBp1ZM+pxOt/j+RGaC/6QOUWq/g4rJjjxumor8TySk/dAGhfO8QE7JSDtxT63X1uCSr2CN1VW/fi/WeR91vlGwANyFHRB3WH/wOn7+ifJh/NHSOQm9iQO9CIezic0UoRP1ywrHXZx6L5K926P4eJCUur0aDBb4PxCDLOgOFWFGrYzeiqwA9m1PDFrlxdr6D7CSPDWbwYXoPqkfcmkTGscxSFYn9bxmYb6EDPIu7fwtY5MmgV0LoqMG8m18wGN5WwDP4MNWgPz1qGIfezr/LkMP8M2Umo8rWOe9esmBHlNKoMGZOLcPEOWxY6GAAAAAAwBAAAIAQAAAwEAAAABAACXaFwdFHFeSgKVeNhTCLGELjOKbpTMWL4QUJq0GfGH/Dq0LCqMPHXPRMz7uj0YhpH+UblmiT/9wPHqe4mQhDlBK8GTIXhg/aJFLAdlV4f1+v0Xjr4tVuL1Mmlc7D2aqFDgdMmfdr0Lz5mfbLQQmnSj0PBMxeQ7/DHIf+UxnYGmjJHKEFql0zF4v4lr0bRSeGxr8EZPjeZtPnvIezJJqP+dYkUhwEZmLj7xOTyaEQ2ya5jYLAE7dkU1FWkWteqXv+8syO7l8J85ih14lt0J/v1jEP2DRUWwVf8xrhF+8G/7Qdm1BM/jvja3p2LkkAyBqVBEqekMv6IYQHZ6NTOsO//8JgEAADCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALKLiIZSDjcW1Q2BE1N2oCs0BFASopOs7vF1hNCG85TPJEpEObNnF+Pf/FnJOLEfALKgmJNYEPu/k3wWM7mUqkTbuDANCxkOYlZVYsn4EiokuxD7DVOAVr7du2qQBjj03VHMIAeDL+DXRVihwRswkNpljdcjA1wBov093hhvMI+j3Wqm6+111r+t0olZ6/ZqeMaFBWEHZwDrWEWSKLhzZiZ357IDpelVA2vjcdG5th2AA8aXCN8Jz/nBwluAR6ofI1tu8mxKbSKf0MPj8AegZVfV1+DQLgpD2xEr2y6xN3gkjCo1Hta5YLSB+TrB6/u9YC6wCaCZ8ZX1TZzSM9b3540CAwEAAYcFAAAAAAAAQVBLIFNpZyBCbG9jayA0Mg==')
+          e=u.rfind(b'PK\x05\x06')
+          i=struct.unpack_from('<I',u,e+16)[0]
+          s=bytearray(u[:i]+b+u[i:])
+          struct.pack_into('<I',s,e+len(b)+16,i+len(b))
+          assert hashlib.sha256(s).hexdigest()=='1ce565c9585a353b1b83dc9d3d00392342ccbb55de23fc7e96843d6bbd3a54ca'
+          pathlib.Path('EdgeDock-Modified.apk').write_bytes(s)
+          PY
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose EdgeDock-Modified.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EdgeDock-Signed
+          path: EdgeDock-Modified.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tapthrough-031 EdgeDock-Modified.apk --repo "$GITHUB_REPOSITORY" --title "EdgeDock 0.3.1 TapThrough" --notes "Externally signed APK; tap forwarding in swipe mode."
