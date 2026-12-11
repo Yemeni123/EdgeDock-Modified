@@ -129,3 +129,92 @@ d=next(p.glob("smali*/com/edgedock/app/OverlayService.smali")).parent
     return-void
 .end method
 """)
+
+# Add a native accessibility shortcut below the existing Compose content.
+import re
+main=d/"MainActivity.smali"
+src=main.read_text()
+pat=r'(?ms)(^\.method [^\n]*\bonCreate\(Landroid/os/Bundle;\)V\n)(.*?)(^\.end method)'
+def hook(match):
+    body,n=re.subn(r'(?m)^(\s*)return-void\s*$',r'\1invoke-static/range {p0 .. p0}, Lcom/edgedock/app/AccessibilityShortcut;->install(Landroid/app/Activity;)V\n\1return-void',match[2])
+    assert n, "No onCreate return"
+    return match[1]+body+"\n"+match[3]
+src,n=re.subn(pat,hook,src)
+assert n==1, "MainActivity onCreate not found"
+main.write_text(src)
+(d/"AccessibilityShortcut.smali").write_text(""" .class public Lcom/edgedock/app/AccessibilityShortcut;
+.super Ljava/lang/Object;
+.implements Landroid/view/View$OnClickListener;
+
+.method public constructor <init>()V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method public static install(Landroid/app/Activity;)V
+    .locals 9
+    const v0,0x1020002
+    invoke-virtual {p0,v0}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v0
+    instance-of v1,v0,Landroid/widget/FrameLayout;
+    if-eqz v1,:done
+    check-cast v0,Landroid/widget/FrameLayout;
+    const-string v1,"edgedock_accessibility_shortcut"
+    invoke-virtual {v0,v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v2
+    if-nez v2,:done
+    invoke-virtual {p0}, Landroid/app/Activity;->getResources()Landroid/content/res/Resources;
+    move-result-object v2
+    invoke-virtual {v2}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    move-result-object v2
+    iget v2,v2,Landroid/util/DisplayMetrics;->density:F
+    const/high16 v3,0x42400000
+    mul-float/2addr v3,v2
+    float-to-int v3,v3
+    const/high16 v4,0x41c00000
+    mul-float/2addr v4,v2
+    float-to-int v4,v4
+    add-int v5,v3,v4
+    const/4 v6,0x0
+    invoke-virtual {v0,v6}, Landroid/widget/FrameLayout;->getChildAt(I)Landroid/view/View;
+    move-result-object v6
+    if-eqz v6,:done
+    invoke-virtual {v6}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+    move-result-object v7
+    instance-of v8,v7,Landroid/widget/FrameLayout$LayoutParams;
+    if-eqz v8,:done
+    check-cast v7,Landroid/widget/FrameLayout$LayoutParams;
+    iget v8,v7,Landroid/widget/FrameLayout$LayoutParams;->bottomMargin:I
+    add-int/2addr v8,v5
+    iput v8,v7,Landroid/widget/FrameLayout$LayoutParams;->bottomMargin:I
+    invoke-virtual {v6,v7}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+    new-instance v6,Landroid/widget/Button;
+    invoke-direct {v6,p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+    invoke-virtual {v6,v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+    const-string v1,"הפעלת שירות נגישות"
+    invoke-virtual {v6,v1}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+    new-instance v1,Lcom/edgedock/app/AccessibilityShortcut;
+    invoke-direct {v1}, Lcom/edgedock/app/AccessibilityShortcut;-><init>()V
+    invoke-virtual {v6,v1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    new-instance v1,Landroid/widget/FrameLayout$LayoutParams;
+    const/4 v2,-0x1
+    const/16 v5,0x50
+    invoke-direct {v1,v2,v3,v5}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+    iput v4,v1,Landroid/widget/FrameLayout$LayoutParams;->bottomMargin:I
+    invoke-virtual {v0,v6,v1}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+    :done
+    return-void
+.end method
+
+.method public onClick(Landroid/view/View;)V
+    .locals 3
+    invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v0
+    new-instance v1,Landroid/content/Intent;
+    const-string v2,"android.settings.ACCESSIBILITY_SETTINGS"
+    invoke-direct {v1,v2}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v0,v1}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+    return-void
+.end method
+""".lstrip())
