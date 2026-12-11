@@ -218,3 +218,19 @@ main.write_text(src)
     return-void
 .end method
 """.lstrip())
+
+# Enable gesture replay only for user taps on the swipe handle.
+root=t.getroot()
+ET.SubElement(root,"permission",{a+"name":"com.edgedock.app.TAP_THROUGH_PRIVATE",a+"protectionLevel":"signature"})
+ET.SubElement(root,"uses-permission",{a+"name":"com.edgedock.app.TAP_THROUGH_PRIVATE"})
+t.write(m,encoding="utf-8",xml_declaration=True)
+x.write_text(x.read_text().replace('android:canRetrieveWindowContent="false"','android:canRetrieveWindowContent="false" android:canPerformGestures="true"'))
+def insert_entry(file,signature,call):
+    src=file.read_text()
+    pattern=r'(?m)(^\.method [^\n]*'+re.escape(signature)+r'\n\s*\.locals \d+\n)'
+    src,n=re.subn(pattern,lambda m:m[1]+"    "+call+"\n",src)
+    assert n==1,(file,signature,n)
+    file.write_text(src)
+insert_entry(d/"HandleView.smali","onTouchEvent(Landroid/view/MotionEvent;)Z","invoke-static/range {p0 .. p1}, Lcom/edgedock/app/TapThrough;->observe(Landroid/view/View;Landroid/view/MotionEvent;)V")
+insert_entry(d/"DockAccessibilityService.smali","onServiceConnected()V","invoke-static/range {p0 .. p0}, Lcom/edgedock/app/TapThrough;->connect(Landroid/accessibilityservice/AccessibilityService;)V")
+insert_entry(d/"DockAccessibilityService.smali","onDestroy()V","invoke-static/range {p0 .. p0}, Lcom/edgedock/app/TapThrough;->disconnect(Landroid/accessibilityservice/AccessibilityService;)V")
